@@ -1,0 +1,5 @@
+# Files of the Rechenweg photo watcher: <path in this directory>|<path under $HOME>
+# Read by restore.sh (repo -> machine) and sync-from-live.sh (machine -> repo).
+# Not listed on purpose: ~/.config/rechenweg/rechenweg.conf (private host and login, see
+# rechenweg.conf.example) and the app password (GNOME keyring only).
+rechenweg-warten.sh|.local/bin/rechenweg-warten

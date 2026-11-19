@@ -1,0 +1,7 @@
+# rechenweg-warten: where the photos arrive.
+# Copy to ~/.config/rechenweg/rechenweg.conf and fill in. That copy stays out of the repo.
+# Leave NC_URL empty to use only the local folder (slow path, up to 30 s behind).
+NC_URL="https://nextcloud.example.ts.net"     # Nextcloud base URL
+NC_USER="your-login"                           # Nextcloud login (not the display name)
+NC_REMOTE_DIR="Documents/Uni/Rechenwege"       # folder the phone app uploads into, relative to the account root
+LOCAL_DIR="$HOME/Nextcloud/Documents/Uni/Rechenwege"  # the same folder as synced by the desktop client

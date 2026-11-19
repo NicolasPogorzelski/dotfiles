@@ -21,7 +21,7 @@ to reproduce the setup on any machine.
   (the publishing deny list). The project's hooks are tracked in that repository's own
   `.claude/settings.json` and are not managed here
 - The Bazzite gaming PC's own setup, one module per topic under `scripts/workstation/` (Sunshine,
-  displays, shortcuts, PartyDeck, Craft apps, backup reminder): `restore-all.sh` rebuilds it,
+  displays, shortcuts, PartyDeck, Craft apps, backup reminder, Rechenweg photo watcher): `restore-all.sh` rebuilds it,
   `sync-all.sh` backs it up - see [Workstation modules](#workstation-modules)
 
 ## Structure
@@ -58,6 +58,12 @@ dotfiles/
 │       │   ├── settings.json           # PartyDeck settings (Wayland backend, GE-Proton)
 │       │   ├── handlers/               # game handlers (Secrets of Grindea)
 │       │   └── tiler/                  # partydeck-tiler GNOME extension + its layout/monitor config
+│       ├── rechenweg/
+│       │   ├── restore.sh              # install the watcher + a config skeleton, print the app password steps
+│       │   ├── sync-from-live.sh       # copy the live script back in / --check for drift
+│       │   ├── files.list              # files under $HOME; read by both scripts above
+│       │   ├── rechenweg-warten.sh     # wait for a photo of handwritten work, fetch it in ~1 s, make a preview
+│       │   └── rechenweg.conf.example  # Nextcloud URL, login and folder; the live copy stays out of the repo
 │       ├── shortcuts/
 │       │   ├── restore.sh              # add or update every custom shortcut by name
 │       │   ├── sync-from-live.sh       # rewrite the list from live / --check, reports unlisted shortcuts
@@ -303,6 +309,42 @@ settings, the Secrets of Grindea handler and the `partydeck-tiler@nicolas` GNOME
   games themselves (Steam).
 - **Open (2026-10-03):** with two players only one window was visible although both instances
   ran; see the PartyDeck notes before relying on it.
+
+### Rechenweg photo watcher
+
+Part of the Claude Code tutor role (`templates/claude-skills/rolle/rollen/tutor.md`): I photograph
+handwritten maths work with the Nextcloud phone app into one upload folder, and Claude checks it
+without me having to say that a photo is there. Claude starts `rechenweg-warten` as a background
+command. It exits as soon as a new photo or scan PDF has arrived, prints the path and a JPEG
+preview (`~/.cache/rechenweg/vorschau-1.jpg`, made with `pdftoppm` for PDFs), and Claude starts
+it again after reading.
+
+**Why it talks to the server itself:** the phone app has a photo on the server within about a
+second, but the Nextcloud desktop client (Flatpak, version 35) asks the server for changes only
+every 30 s. `remotePollInterval` in `nextcloud.cfg` is ignored by this version: tested on
+2026-11-19 with the client stopped while editing, the log still says "setting remote poll timer
+interval to 30000 msec". The server has no `notify_push`, so there is no push either. Photos
+therefore arrived 1 to 32 s late. The script now asks just this one folder over WebDAV
+(`PROPFIND`, every second) and downloads a new file itself into `~/.cache/rechenweg/server/`;
+measured 0.9 s for a small file and 1.5 s for a 12 MB scan. The desktop client still syncs the
+file into the normal folder later. If the server cannot be reached, or no app password is set
+up, the script falls back to watching the local folder (the old, slow path).
+
+**Credentials:** a dedicated Nextcloud app password named `rechenweg-schnellabruf` (revocable on
+its own under Settings -> Security, without touching the login password or other devices). It
+lives only in the GNOME keyring (`secret-tool`, service `rechenweg-schnellabruf`) and in my
+password manager. curl reads it from stdin (`-K -`), so it never appears in the process list.
+Server URL, login and folder are in `~/.config/rechenweg/rechenweg.conf`, which is not in this
+public repository; `rechenweg.conf.example` shows the format.
+
+**Restore:** `scripts/workstation/rechenweg/restore.sh`, then the manual steps it prints (fill in
+the config, create the app password, store it with `secret-tool`). Check: the first line of
+`rechenweg-warten` is `SCHNELLABRUF: aktiv`. Undo the fast path by revoking the app password; the
+script then uses the local folder only.
+
+**Keep the backup current** after editing the script:
+`scripts/workstation/rechenweg/sync-from-live.sh --check` lists what drifted, without `--check` it
+copies it in; review and commit.
 
 ### Sunshine game streaming (Bazzite gaming PC)
 
